@@ -23,9 +23,6 @@ class WordServiceTest {
         assertThat(result.word()).isEqualTo("hòa bình");
         assertThat(result.lastSyllable()).isEqualTo("bình");
         assertThat(result.nextWordCount()).isEqualTo(6);
-        assertThat(result.nextWordExamples())
-                .hasSize(WordService.EXAMPLE_LIMIT)
-                .containsExactly("bình an", "bình minh", "bình thường", "bình yên", "bình tĩnh");
     }
 
     @Test
@@ -34,7 +31,6 @@ class WordServiceTest {
 
         assertThat(result.valid()).isTrue();
         assertThat(result.nextWordCount()).isZero();
-        assertThat(result.nextWordExamples()).isEmpty();
     }
 
     @Test

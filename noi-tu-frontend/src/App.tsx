@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { API_URL } from './api'
+import { PlayerBox } from './PlayerBox'
 import { WordCheck } from './WordCheck'
 
 type Health =
@@ -45,6 +46,7 @@ function App() {
           <span className="down">không kết nối được ({health.message})</span>
         )}
       </p>
+      <PlayerBox />
       <WordCheck />
     </main>
   )

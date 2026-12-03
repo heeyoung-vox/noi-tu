@@ -32,25 +32,34 @@
   font-weight: 600;
 }
 
-.word-check {
+.player,
+.form-box {
   width: min(100%, 420px);
   margin-top: 24px;
   text-align: left;
 }
 
-.word-check label {
+.player p {
+  margin: 0;
+}
+
+.form-box p {
+  margin: 12px 0 0;
+}
+
+.form-box label {
   display: block;
   margin-bottom: 6px;
   color: var(--text-h);
   font-weight: 600;
 }
 
-.word-check .row {
+.form-box .row {
   display: flex;
   gap: 8px;
 }
 
-.word-check input {
+.form-box input {
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
@@ -62,7 +71,7 @@
   color: var(--text-h);
 }
 
-.word-check button {
+.form-box button {
   padding: 10px 16px;
   font-size: 16px;
   border: 0;
@@ -72,11 +81,33 @@
   cursor: pointer;
 }
 
-.word-check button:disabled {
+.form-box button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.word-check .result p {
-  margin: 12px 0 0;
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.form-box .or {
+  text-align: center;
+}
+
+.provider {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-h);
+  font-size: 16px;
+  text-align: center;
+  text-decoration: none;
 }

@@ -6,16 +6,20 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import vn.io.vohuydang.noi_tu_backend.SecurityConfig;
+import vn.io.vohuydang.noi_tu_backend.player.PlayerTokenIntrospector;
+import vn.io.vohuydang.noi_tu_backend.player.ProviderLoginSuccessHandler;
+
 @WebMvcTest(WordController.class)
+@Import(SecurityConfig.class)
 class WordControllerTest {
 
     @Autowired
@@ -24,16 +28,21 @@ class WordControllerTest {
     @MockitoBean
     private WordService wordService;
 
+    @MockitoBean
+    private PlayerTokenIntrospector introspector;
+
+    @MockitoBean
+    private ProviderLoginSuccessHandler providerLoginSuccess;
+
     @Test
     void returnsTheServiceResultAsJson() {
         given(wordService.check("hoà bình"))
-                .willReturn(new WordCheckResult(true, "hòa bình", "bình", 2, List.of("bình an", "bình minh")));
+                .willReturn(new WordCheckResult(true, "hòa bình", "bình", 76));
 
         assertThat(mvc.get().uri("/api/words/check").param("text", "hoà bình"))
                 .hasStatusOk()
-                .bodyJson().isLenientlyEqualTo("""
-                        {"valid": true, "word": "hòa bình", "lastSyllable": "bình",
-                         "nextWordCount": 2, "nextWordExamples": ["bình an", "bình minh"]}
+                .bodyJson().isStrictlyEqualTo("""
+                        {"valid": true, "word": "hòa bình", "lastSyllable": "bình", "nextWordCount": 76}
                         """);
     }
 

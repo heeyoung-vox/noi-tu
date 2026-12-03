@@ -26,7 +26,7 @@ export function WordCheck() {
   }
 
   return (
-    <section className="word-check">
+    <section className="form-box">
       <form onSubmit={onSubmit}>
         <label htmlFor="word">Kiểm tra một từ</label>
         <div className="row">
@@ -68,9 +68,7 @@ function ResultText({ typed, result }: { typed: string; result: WordCheckResult 
         <p>Ngõ cụt: không có từ nào bắt đầu bằng “{result.lastSyllable}”.</p>
       ) : (
         <p>
-          Có {result.nextWordCount} từ bắt đầu bằng “{result.lastSyllable}”, ví dụ:{' '}
-          {result.nextWordExamples.join(', ')}
-          {result.nextWordCount > result.nextWordExamples.length && ', …'}
+          Có {result.nextWordCount} từ bắt đầu bằng “{result.lastSyllable}”.
         </p>
       )}
     </>
