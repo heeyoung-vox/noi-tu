@@ -19,6 +19,7 @@ public final class Dictionary {
     // \p{Z} also covers the no-break space some phone keyboards insert.
     private static final Pattern SPACES = Pattern.compile("[\\s\\p{Z}]+");
 
+    private final List<Word> words;
     private final Map<String, Word> wordsByKey;
     private final Map<String, List<Word>> wordsByFirst;
     private final int deadEndCount;
@@ -31,6 +32,7 @@ public final class Dictionary {
                 byFirst.computeIfAbsent(word.first(), k -> new ArrayList<>()).add(word);
             }
         }
+        this.words = List.copyOf(byKey.values());
         this.wordsByKey = Map.copyOf(byKey);
         this.wordsByFirst = byFirst.entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, e -> List.copyOf(e.getValue())));
@@ -45,6 +47,11 @@ public final class Dictionary {
         String cleaned = Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
         List<String> syllables = SPACES.splitAsStream(cleaned).filter(s -> !s.isEmpty()).toList();
         return Optional.ofNullable(wordsByKey.get(key(syllables)));
+    }
+
+    /** Every word, once each. */
+    public List<Word> words() {
+        return words;
     }
 
     /** Words the next player may answer with after a word ending in this syllable. */

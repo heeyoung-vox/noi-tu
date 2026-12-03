@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-import { API_URL } from './api'
+import { API_URL, type SignedInPlayer } from './api'
+import { GameScreen } from './GameScreen'
 import { PlayerBox } from './PlayerBox'
 import { WordCheck } from './WordCheck'
 
@@ -20,6 +21,7 @@ async function fetchHealth(signal: AbortSignal): Promise<string> {
 
 function App() {
   const [health, setHealth] = useState<Health>({ state: 'loading' })
+  const [playing, setPlaying] = useState<SignedInPlayer | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -32,6 +34,14 @@ function App() {
       })
     return () => controller.abort()
   }, [])
+
+  if (playing) {
+    return (
+      <main className="page game-page">
+        <GameScreen player={playing} onExit={() => setPlaying(null)} />
+      </main>
+    )
+  }
 
   return (
     <main className="page">
@@ -46,7 +56,7 @@ function App() {
           <span className="down">không kết nối được ({health.message})</span>
         )}
       </p>
-      <PlayerBox />
+      <PlayerBox onPlay={setPlaying} />
       <WordCheck />
     </main>
   )

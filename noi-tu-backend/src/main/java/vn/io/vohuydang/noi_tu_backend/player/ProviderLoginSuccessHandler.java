@@ -14,17 +14,17 @@ import jakarta.servlet.http.HttpSession;
 
 /**
  * Runs when Spring Security has finished the OAuth dance with a provider and verified who the user is.
- * Instead of keeping a server-side login session, it hands over to our own tokens: it sends the browser back
- * to the page with a one-time code in the URL fragment.
+ * It doesn't pick a player: it sends the browser back to the page with a one-time code for the verified account,
+ * and the page either signs in with it or adds it to its guest.
  */
 @Component
 public class ProviderLoginSuccessHandler implements AuthenticationSuccessHandler {
 
-    private final PlayerService playerService;
+    private final LoginCodes loginCodes;
     private final String frontendUrl;
 
-    ProviderLoginSuccessHandler(PlayerService playerService, @Value("${app.frontend-url}") String frontendUrl) {
-        this.playerService = playerService;
+    ProviderLoginSuccessHandler(LoginCodes loginCodes, @Value("${app.frontend-url}") String frontendUrl) {
+        this.loginCodes = loginCodes;
         this.frontendUrl = frontendUrl;
     }
 
@@ -32,10 +32,10 @@ public class ProviderLoginSuccessHandler implements AuthenticationSuccessHandler
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException {
         OAuth2AuthenticationToken login = (OAuth2AuthenticationToken) authentication;
-        String code = playerService.startProviderSignIn(
+        String code = loginCodes.issue(new VerifiedLogin(
                 login.getAuthorizedClientRegistrationId(),
                 login.getName(),
-                login.getPrincipal().getAttribute("name"));
+                login.getPrincipal().getAttribute("name")));
 
         // The session only held the OAuth "state" between the redirect to the provider and the callback.
         HttpSession session = request.getSession(false);

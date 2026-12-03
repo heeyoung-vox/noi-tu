@@ -1,7 +1,9 @@
 package vn.io.vohuydang.noi_tu_backend.player;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,31 +33,56 @@ public class PlayerService {
     }
 
     /**
-     * After a provider confirmed who someone is: finds the player for that account, or creates one named after it,
-     * and returns a one-time code for the page to swap for a token.
+     * Signs in with a verified provider account: to the player it belongs to, or to a new player named after it.
+     * Empty if the code is unknown, used or expired.
      */
     @Transactional
-    public String startProviderSignIn(String provider, String subject, String displayName) {
-        PlayerLogin.Key key = new PlayerLogin.Key(provider, subject);
-        Player player = logins.findById(key)
-                .map(PlayerLogin::getPlayer)
-                .orElseGet(() -> {
-                    Player created = players.save(new Player(Nicknames.fromDisplayName(displayName), clock.instant()));
-                    logins.save(new PlayerLogin(key, created, clock.instant()));
-                    return created;
-                });
-        return loginCodes.issue(player.getId());
+    public Optional<SignedInPlayer> redeemLoginCode(String code) {
+        return loginCodes.redeem(code).map(this::findOrCreatePlayer).map(this::issueToken);
     }
 
-    /** Swaps a one-time login code for a token. Empty if the code is unknown, used or expired. */
+    /** Adds a verified provider account to this player, so a guest can sign in again from any device. */
     @Transactional
-    public Optional<SignedInPlayer> redeemLoginCode(String code) {
-        return loginCodes.redeem(code).flatMap(players::findById).map(this::issueToken);
+    public LinkResult linkLogin(UUID playerId, String code) {
+        Optional<VerifiedLogin> verified = loginCodes.redeem(code);
+        if (verified.isEmpty()) {
+            return new LinkResult.InvalidCode();
+        }
+        VerifiedLogin login = verified.get();
+        Player player = players.findById(playerId).orElseThrow();
+        Optional<Player> owner = logins.findById(login.key()).map(PlayerLogin::getPlayer);
+        if (owner.isEmpty()) {
+            logins.save(new PlayerLogin(login.key(), player, clock.instant()));
+        } else if (!owner.get().getId().equals(playerId)) {
+            return new LinkResult.BelongsToAnotherPlayer(owner.get().getNickname(), loginCodes.issue(login));
+        }
+        return new LinkResult.Linked(new CurrentPlayer(player.getId(), player.getNickname(), providersOf(playerId)));
+    }
+
+    /** Which providers can sign in to this player. Empty for a guest. */
+    public List<String> providersOf(UUID playerId) {
+        return logins.findProviders(playerId);
+    }
+
+    /** Makes this token stop working. Other devices stay signed in. */
+    @Transactional
+    public void signOut(String token) {
+        tokens.deleteById(Tokens.hash(token));
     }
 
     /** The player this token belongs to, or empty if the token is unknown or was revoked. */
     public Optional<Player> findByToken(String token) {
         return tokens.findWithPlayer(Tokens.hash(token)).map(PlayerToken::getPlayer);
+    }
+
+    private Player findOrCreatePlayer(VerifiedLogin login) {
+        return logins.findById(login.key())
+                .map(PlayerLogin::getPlayer)
+                .orElseGet(() -> {
+                    Player created = players.save(new Player(Nicknames.fromDisplayName(login.displayName()), clock.instant()));
+                    logins.save(new PlayerLogin(login.key(), created, clock.instant()));
+                    return created;
+                });
     }
 
     /** Every way of signing in ends here: a new token for this device. The token is returned once and never stored. */

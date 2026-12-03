@@ -35,6 +35,9 @@ public class SecurityConfig {
                         .requestMatchers(POST, "/api/players", "/api/sessions").permitAll()
                         // Spring Boot forwards errors here; without this, a 404 would turn into a 401.
                         .requestMatchers("/error").permitAll()
+                        // The WebSocket handshake. Browsers can't send our header on it, so the token is checked on the
+                        // STOMP CONNECT frame instead (StompAuthentication).
+                        .requestMatchers(GET, "/ws").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.opaqueToken(token -> token.introspector(introspector)))
                 // Provider sign-in: GET /oauth2/authorization/google starts it, /login/oauth2/code/google finishes it.

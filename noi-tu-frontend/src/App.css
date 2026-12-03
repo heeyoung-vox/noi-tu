@@ -111,3 +111,189 @@
   text-align: center;
   text-decoration: none;
 }
+
+.form-box .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.form-box .link {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.conflict {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.conflict p {
+  margin: 0;
+}
+
+.game-page {
+  padding: 0;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+/* Full-screen column: header and timer on top, the chain scrolls, the input sits at the bottom.
+   --app-height follows visualViewport so the input stays above the phone keyboard. */
+.game {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 480px);
+  height: var(--app-height, 100dvh);
+  text-align: left;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.timer {
+  height: 6px;
+  background: var(--border);
+}
+
+.timer-fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.12s linear;
+}
+
+.timer.low .timer-fill {
+  background: #dc2626;
+}
+
+.chain {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 16px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.chain li {
+  display: flex;
+  margin: 6px 0;
+}
+
+.chain li.you {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 80%;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--code-bg);
+  color: var(--text-h);
+}
+
+.you .bubble {
+  background: var(--accent);
+  color: #fff;
+}
+
+.syllable {
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--accent);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.status {
+  margin: 0;
+  padding: 4px 16px;
+}
+
+.notice {
+  padding: 8px 16px;
+}
+
+.composer {
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.composer .status {
+  padding: 0 0 8px;
+}
+
+.composer .row {
+  display: flex;
+  gap: 8px;
+}
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  /* 16px or more stops iPhone Safari from zooming in when the box is focused */
+  font-size: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-h);
+}
+
+.game button:not(.link):not(.syllable) {
+  padding: 10px 16px;
+  font-size: 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.game button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.game-result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.game-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.game-result-card h2,
+.game-result-card p {
+  margin: 0;
+}

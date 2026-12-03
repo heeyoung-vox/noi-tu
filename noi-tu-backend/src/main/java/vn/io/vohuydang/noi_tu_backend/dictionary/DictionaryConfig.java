@@ -15,9 +15,9 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 
 @Configuration
-class DictionaryConfig {
+public class DictionaryConfig {
 
-    static final String WORDS_FILE = "dictionary/words.txt";
+    public static final String WORDS_FILE = "dictionary/words.txt";
 
     private static final Logger log = LoggerFactory.getLogger(DictionaryConfig.class);
 
@@ -32,7 +32,7 @@ class DictionaryConfig {
     }
 
     /** Each line is one word, two or more syllables separated by single spaces, already cleaned by clean_dictionary.py. */
-    static Dictionary load(Resource resource) throws IOException {
+    public static Dictionary load(Resource resource) throws IOException {
         List<Word> words = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {

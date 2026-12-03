@@ -1,9 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { createGuest, fetchMe, providerSignInUrl, redeemLoginCode, type SignedInPlayer } from './api'
+import {
+  createGuest,
+  fetchMe,
+  linkLogin,
+  providerSignInUrl,
+  redeemLoginCode,
+  signOut,
+  type CurrentPlayer,
+  type LinkConflict,
+  type Provider,
+  type SignedInPlayer,
+} from './api'
 
 const STORAGE_KEY = 'noitu.player'
+const INTENT_KEY = 'noitu.loginIntent'
 const MIN_LENGTH = 2
 const MAX_LENGTH = 20
+// Facebook is built but off until the Meta app exists (see application-facebook.properties).
+const PROVIDERS: Provider[] = ['google']
+const PROVIDER_NAMES: Record<string, string> = { google: 'Google', facebook: 'Facebook', tiktok: 'TikTok' }
+const EXPIRED = 'Phiên đăng nhập đã hết hạn. Hãy thử lại.'
 
 function loadPlayer(): SignedInPlayer | null {
   try {
@@ -14,27 +30,6 @@ function loadPlayer(): SignedInPlayer | null {
   }
 }
 
-type ProviderLogin = { player: SignedInPlayer } | { error: string } | null
-
-/**
- * After signing in with Google, the backend sends the browser to `/#login=<one-time code>` (or `/#login-error`).
- * This runs once when the page loads, outside React, so React's development double-render can't spend the code twice.
- */
-async function finishProviderLogin(): Promise<ProviderLogin> {
-  const hash = window.location.hash
-  if (!hash.startsWith('#login')) return null
-  history.replaceState(null, '', window.location.pathname + window.location.search)
-  const code = new URLSearchParams(hash.slice(1)).get('login')
-  if (!code) return { error: 'Đăng nhập Google không thành công. Hãy thử lại.' }
-  try {
-    return { player: await redeemLoginCode(code) }
-  } catch {
-    return { error: 'Phiên đăng nhập đã hết hạn. Hãy thử lại.' }
-  }
-}
-
-const providerLogin = finishProviderLogin()
-
 function savePlayer(player: SignedInPlayer | null) {
   try {
     if (player) localStorage.setItem(STORAGE_KEY, JSON.stringify(player))
@@ -44,21 +39,92 @@ function savePlayer(player: SignedInPlayer | null) {
   }
 }
 
-export function PlayerBox() {
+/** Goes to the provider, remembering (for this tab only) that the account should be added to the current guest. */
+function startSavingGuest(provider: Provider) {
+  try {
+    sessionStorage.setItem(INTENT_KEY, 'link')
+  } catch {
+    // Without storage it comes back as a plain sign-in, which still works.
+  }
+  window.location.assign(providerSignInUrl(provider))
+}
+
+function takeSaveGuestIntent(): boolean {
+  try {
+    const intent = sessionStorage.getItem(INTENT_KEY)
+    sessionStorage.removeItem(INTENT_KEY)
+    return intent === 'link'
+  } catch {
+    return false
+  }
+}
+
+type ProviderLogin =
+  | { kind: 'signedIn'; player: SignedInPlayer }
+  | { kind: 'linked' }
+  | { kind: 'conflict'; conflict: LinkConflict }
+  | { kind: 'error'; message: string }
+  | null
+
+/**
+ * After Google or Facebook, the backend sends the browser to `/#login=<one-time code>` (or `/#login-error`). The code
+ * stands for a verified provider account. This page decides what it means: save the current guest with it, or sign in with it.
+ * Runs once when the page loads, outside React, so React's development double-render can't spend the code twice.
+ */
+async function finishProviderLogin(): Promise<ProviderLogin> {
+  const hash = window.location.hash
+  if (!hash.startsWith('#login')) return null
+  history.replaceState(null, '', window.location.pathname + window.location.search)
+  const savingGuest = takeSaveGuestIntent()
+  const code = new URLSearchParams(hash.slice(1)).get('login')
+  if (!code) return { kind: 'error', message: 'Đăng nhập không thành công. Hãy thử lại.' }
+  try {
+    const current = loadPlayer()
+    if (savingGuest && current) {
+      const result = await linkLogin(current.token, code)
+      return 'conflict' in result ? { kind: 'conflict', conflict: result.conflict } : { kind: 'linked' }
+    }
+    return { kind: 'signedIn', player: await redeemLoginCode(code) }
+  } catch {
+    return { kind: 'error', message: EXPIRED }
+  }
+}
+
+const providerLogin = finishProviderLogin()
+
+export function PlayerBox({ onPlay }: { onPlay: (player: SignedInPlayer) => void }) {
   const [player, setPlayer] = useState<SignedInPlayer | null>(loadPlayer)
+  const [profile, setProfile] = useState<CurrentPlayer | null>(null)
+  const [conflict, setConflict] = useState<LinkConflict | null>(null)
   const [nickname, setNickname] = useState('')
   const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  function switchPlayer(next: SignedInPlayer | null) {
+    savePlayer(next)
+    setPlayer(next)
+    setProfile(null)
+    setConflict(null)
+  }
 
   useEffect(() => {
     let active = true
     providerLogin.then((result) => {
       if (!active || !result) return
-      if ('player' in result) {
-        savePlayer(result.player)
-        setPlayer(result.player)
-      } else {
-        setError(result.error)
+      switch (result.kind) {
+        case 'signedIn':
+          savePlayer(result.player)
+          setPlayer(result.player)
+          break
+        case 'linked':
+          setNotice('Đã lưu tài khoản: giờ bạn có thể đăng nhập lại trên mọi thiết bị.')
+          break
+        case 'conflict':
+          setConflict(result.conflict)
+          break
+        case 'error':
+          setError(result.message)
       }
     })
     return () => {
@@ -66,16 +132,20 @@ export function PlayerBox() {
     }
   }, [])
 
-  // A saved token can stop working (revoked, or the player was deleted). Check it once per token.
+  // Who we are, and a check that the saved token still works. Waits for any provider sign-in on this page load,
+  // so a guest that was just saved already shows its new provider.
   const token = player?.token
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
-    fetchMe(token, controller.signal)
+    providerLogin
+      .then(() => fetchMe(token, controller.signal))
       .then((me) => {
         if (me === null) {
           savePlayer(null)
           setPlayer(null)
+        } else {
+          setProfile(me)
         }
       })
       .catch(() => {
@@ -89,9 +159,7 @@ export function PlayerBox() {
     setSaving(true)
     setError(null)
     try {
-      const created = await createGuest(nickname.trim())
-      savePlayer(created)
-      setPlayer(created)
+      switchPlayer(await createGuest(nickname.trim()))
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -99,21 +167,87 @@ export function PlayerBox() {
     }
   }
 
-  function forget() {
-    savePlayer(null)
-    setPlayer(null)
+  async function leave(current: SignedInPlayer, isGuest: boolean) {
+    if (isGuest && !window.confirm(`Bạn đang chơi với tư cách khách. Đăng xuất sẽ mất “${current.nickname}” vĩnh viễn. Tiếp tục?`)) {
+      return
+    }
+    try {
+      await signOut(current.token)
+    } catch {
+      // Offline: the token is still forgotten on this device.
+    }
+    switchPlayer(null)
     setNickname('')
+    setNotice(null)
+    setError(null)
   }
 
+  async function switchToOwner(current: SignedInPlayer, owner: LinkConflict) {
+    try {
+      const other = await redeemLoginCode(owner.switchCode)
+      signOut(current.token).catch(() => {})
+      switchPlayer(other)
+    } catch {
+      setConflict(null)
+      setError(EXPIRED)
+    }
+  }
+
+  const messages = (
+    <>
+      {notice && <p className="up">{notice}</p>}
+      {error && <p className="down">Lỗi: {error}</p>}
+    </>
+  )
+
   if (player) {
+    // Until /api/me answers (or while offline) we don't know, so signing out warns as if this were a guest.
+    const isGuest = profile === null || profile.providers.length === 0
     return (
-      <section className="player">
+      <section className="player form-box">
         <p>
-          Xin chào, <strong>{player.nickname}</strong>!{' '}
-          <button type="button" className="link" onClick={forget}>
-            Đổi tên
-          </button>
+          Xin chào, <strong>{player.nickname}</strong>!
         </p>
+        {profile && (
+          <p className="muted">
+            {isGuest
+              ? 'Bạn đang chơi với tư cách khách: tên này chỉ có trên thiết bị này.'
+              : `Đăng nhập bằng ${profile.providers.map((p) => PROVIDER_NAMES[p] ?? p).join(', ')}.`}
+          </p>
+        )}
+        {conflict && (
+          <div className="conflict">
+            <p>
+              Tài khoản này đã thuộc về người chơi <strong>{conflict.nickname}</strong>. Nếu chuyển sang,
+              khách “{player.nickname}” sẽ bị bỏ.
+            </p>
+            <div className="actions">
+              <button type="button" onClick={() => switchToOwner(player, conflict)}>
+                Chuyển sang {conflict.nickname}
+              </button>
+              <button type="button" className="link" onClick={() => setConflict(null)}>
+                Giữ {player.nickname}
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="actions">
+          <button type="button" onClick={() => onPlay(player)}>
+            Chơi với máy
+          </button>
+          {profile &&
+            isGuest &&
+            !conflict &&
+            PROVIDERS.map((provider) => (
+              <button key={provider} type="button" onClick={() => startSavingGuest(provider)}>
+                Lưu bằng {PROVIDER_NAMES[provider]}
+              </button>
+            ))}
+          <button type="button" className="link" onClick={() => leave(player, isGuest)}>
+            Đăng xuất
+          </button>
+        </div>
+        {messages}
       </section>
     )
   }
@@ -142,10 +276,12 @@ export function PlayerBox() {
       </form>
       <p className="muted">2–20 ký tự: chữ, số, dấu cách và . _ -</p>
       <p className="or">hoặc</p>
-      <a className="provider" href={providerSignInUrl('google')}>
-        Đăng nhập với Google
-      </a>
-      {error && <p className="down">Lỗi: {error}</p>}
+      {PROVIDERS.map((provider) => (
+        <a key={provider} className="provider" href={providerSignInUrl(provider)}>
+          Đăng nhập với {PROVIDER_NAMES[provider]}
+        </a>
+      ))}
+      {messages}
     </section>
   )
 }

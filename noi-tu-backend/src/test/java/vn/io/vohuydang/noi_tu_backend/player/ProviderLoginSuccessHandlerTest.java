@@ -1,9 +1,10 @@
 package vn.io.vohuydang.noi_tu_backend.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
@@ -16,14 +17,12 @@ import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 
 class ProviderLoginSuccessHandlerTest {
 
-    private final PlayerService playerService = mock(PlayerService.class);
-    private final ProviderLoginSuccessHandler handler =
-            new ProviderLoginSuccessHandler(playerService, "https://noitu.example");
+    private final LoginCodes loginCodes = new LoginCodes(Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC));
+    private final ProviderLoginSuccessHandler handler = new ProviderLoginSuccessHandler(loginCodes, "https://noitu.example");
 
     @Test
-    void sendsTheBrowserBackToThePageWithAOneTimeCodeAndEndsTheSession() throws Exception {
+    void sendsTheBrowserBackToThePageWithAOneTimeCodeForTheVerifiedAccountAndEndsTheSession() throws Exception {
         DefaultOAuth2User user = new DefaultOAuth2User(List.of(), Map.of("sub", "1098765", "name", "Võ Huy Đặng"), "sub");
-        given(playerService.startProviderSignIn("google", "1098765", "Võ Huy Đặng")).willReturn("one-time-code");
         MockHttpSession session = new MockHttpSession();
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setSession(session);
@@ -31,7 +30,9 @@ class ProviderLoginSuccessHandlerTest {
 
         handler.onAuthenticationSuccess(request, response, new OAuth2AuthenticationToken(user, List.of(), "google"));
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("https://noitu.example/#login=one-time-code");
+        assertThat(response.getRedirectedUrl()).startsWith("https://noitu.example/#login=");
+        String code = response.getRedirectedUrl().substring("https://noitu.example/#login=".length());
+        assertThat(loginCodes.redeem(code)).contains(new VerifiedLogin("google", "1098765", "Võ Huy Đặng"));
         assertThat(session.isInvalid()).isTrue();
     }
 }

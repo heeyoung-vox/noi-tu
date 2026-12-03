@@ -6,36 +6,35 @@ import static org.mockito.Mockito.mock;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
 class LoginCodesTest {
 
     private static final Instant NOW = Instant.parse("2026-12-03T10:00:00Z");
-    private static final UUID PLAYER = UUID.fromString("3f2a9c1e-0000-4000-8000-000000000001");
+    private static final VerifiedLogin GOOGLE_ACCOUNT = new VerifiedLogin("google", "1098765", "Huy");
 
     private final Clock clock = mock(Clock.class);
     private final LoginCodes codes = new LoginCodes(clock);
 
     @Test
-    void aCodeIsRedeemedOnceForThePlayerItWasIssuedFor() {
+    void aCodeIsRedeemedOnceForTheAccountItWasIssuedFor() {
         given(clock.instant()).willReturn(NOW);
-        String code = codes.issue(PLAYER);
+        String code = codes.issue(GOOGLE_ACCOUNT);
 
         assertThat(code).hasSize(43);
-        assertThat(codes.redeem(code)).contains(PLAYER);
+        assertThat(codes.redeem(code)).contains(GOOGLE_ACCOUNT);
         assertThat(codes.redeem(code)).isEmpty();
     }
 
     @Test
     void aCodeExpiresAfterSixtySeconds() {
         given(clock.instant()).willReturn(NOW);
-        String fresh = codes.issue(PLAYER);
-        String stale = codes.issue(PLAYER);
+        String fresh = codes.issue(GOOGLE_ACCOUNT);
+        String stale = codes.issue(GOOGLE_ACCOUNT);
 
         given(clock.instant()).willReturn(NOW.plus(LoginCodes.LIFETIME));
-        assertThat(codes.redeem(fresh)).contains(PLAYER);
+        assertThat(codes.redeem(fresh)).contains(GOOGLE_ACCOUNT);
 
         given(clock.instant()).willReturn(NOW.plus(LoginCodes.LIFETIME).plusSeconds(1));
         assertThat(codes.redeem(stale)).isEmpty();

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,7 +27,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import vn.io.vohuydang.noi_tu_backend.SecurityConfig;
 
 @WebMvcTest(PlayerController.class)
-@Import({SecurityConfig.class, PlayerTokenIntrospector.class, ProviderLoginSuccessHandler.class})
+@Import({SecurityConfig.class, PlayerTokenIntrospector.class})
 class PlayerControllerTest {
 
     private static final UUID ID = UUID.fromString("3f2a9c1e-0000-4000-8000-000000000001");
@@ -36,6 +37,9 @@ class PlayerControllerTest {
 
     @MockitoBean
     private PlayerService playerService;
+
+    @MockitoBean
+    private ProviderLoginSuccessHandler providerLoginSuccess;
 
     private MvcTestResult post(String json) {
         return mvc.post().uri("/api/players").contentType(MediaType.APPLICATION_JSON).content(json).exchange();
@@ -83,11 +87,12 @@ class PlayerControllerTest {
     void meReturnsThePlayerWhoseTokenCameWithTheRequest() {
         Player player = new Player("Huy", Instant.parse("2026-12-03T10:00:00Z"));
         given(playerService.findByToken("good-token")).willReturn(Optional.of(player));
+        given(playerService.providersOf(player.getId())).willReturn(List.of("google"));
 
         assertThat(mvc.get().uri("/api/me").header(HttpHeaders.AUTHORIZATION, "Bearer good-token"))
                 .hasStatusOk()
                 .bodyJson().isStrictlyEqualTo("""
-                        {"id": "%s", "nickname": "Huy"}
+                        {"id": "%s", "nickname": "Huy", "providers": ["google"]}
                         """.formatted(player.getId()));
     }
 
@@ -158,5 +163,84 @@ class PlayerControllerTest {
         assertThat(mvc.get().uri("/oauth2/authorization/google"))
                 .hasStatus(HttpStatus.FOUND)
                 .redirectedUrl().startsWith("https://accounts.google.com/o/oauth2/v2/auth?");
+    }
+
+    @Test
+    void facebookIsOffWithoutItsProfile() {
+        MvcTestResult result = mvc.get().uri("/oauth2/authorization/facebook").exchange();
+
+        assertThat(result.getResponse().getRedirectedUrl()).isNull();
+    }
+
+    @Test
+    void aGuestLinksAProviderAccountToItself() {
+        Player guest = signedIn("guest-token", "Khách");
+        given(playerService.linkLogin(guest.getId(), "one-time-code"))
+                .willReturn(new LinkResult.Linked(new CurrentPlayer(guest.getId(), "Khách", List.of("google"))));
+
+        assertThat(linkLogin("guest-token", "one-time-code"))
+                .hasStatusOk()
+                .bodyJson().isStrictlyEqualTo("""
+                        {"id": "%s", "nickname": "Khách", "providers": ["google"]}
+                        """.formatted(guest.getId()));
+    }
+
+    @Test
+    void linkingAnAccountOfAnotherPlayerIs409WithItsNameAndACodeToSwitch() {
+        Player guest = signedIn("guest-token", "Khách");
+        given(playerService.linkLogin(guest.getId(), "one-time-code"))
+                .willReturn(new LinkResult.BelongsToAnotherPlayer("Huy", "switch-code"));
+
+        assertThat(linkLogin("guest-token", "one-time-code"))
+                .hasStatus(HttpStatus.CONFLICT)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().satisfies(json -> {
+                    assertThat(json).extractingPath("$.nickname").isEqualTo("Huy");
+                    assertThat(json).extractingPath("$.switchCode").isEqualTo("switch-code");
+                });
+    }
+
+    @Test
+    void linkingWithABadCodeIs400() {
+        Player guest = signedIn("guest-token", "Khách");
+        given(playerService.linkLogin(guest.getId(), "used")).willReturn(new LinkResult.InvalidCode());
+
+        assertThat(linkLogin("guest-token", "used")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void linkingNeedsAToken() {
+        assertThat(mvc.post().uri("/api/me/logins").contentType(MediaType.APPLICATION_JSON).content("""
+                {"code": "one-time-code"}
+                """)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void signingOutRevokesTheTokenThatCameWithTheRequest() {
+        signedIn("my-token", "Huy");
+
+        assertThat(mvc.delete().uri("/api/sessions/current").header(HttpHeaders.AUTHORIZATION, "Bearer my-token"))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        verify(playerService).signOut("my-token");
+    }
+
+    @Test
+    void signingOutNeedsAToken() {
+        assertThat(mvc.delete().uri("/api/sessions/current")).hasStatus(HttpStatus.UNAUTHORIZED);
+        verify(playerService, never()).signOut(anyString());
+    }
+
+    private Player signedIn(String token, String nickname) {
+        Player player = new Player(nickname, Instant.parse("2026-12-03T10:00:00Z"));
+        given(playerService.findByToken(token)).willReturn(Optional.of(player));
+        return player;
+    }
+
+    private MvcTestResult linkLogin(String token, String code) {
+        return mvc.post().uri("/api/me/logins")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\": \"%s\"}".formatted(code))
+                .exchange();
     }
 }

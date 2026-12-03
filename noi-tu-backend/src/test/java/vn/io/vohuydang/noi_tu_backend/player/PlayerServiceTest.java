@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -20,12 +21,13 @@ class PlayerServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-03T10:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
-    private static final PlayerLogin.Key GOOGLE_ACCOUNT = new PlayerLogin.Key("google", "1098765");
+    private static final VerifiedLogin GOOGLE_ACCOUNT = new VerifiedLogin("google", "1098765", "Huy");
 
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final PlayerTokenRepository tokens = mock(PlayerTokenRepository.class);
     private final PlayerLoginRepository logins = mock(PlayerLoginRepository.class);
-    private final PlayerService service = new PlayerService(players, tokens, logins, new LoginCodes(CLOCK), CLOCK);
+    private final LoginCodes loginCodes = new LoginCodes(CLOCK);
+    private final PlayerService service = new PlayerService(players, tokens, logins, loginCodes, CLOCK);
 
     @BeforeEach
     void saveReturnsWhatItIsGiven() {
@@ -78,48 +80,103 @@ class PlayerServiceTest {
     }
 
     @Test
-    void aNewProviderAccountCreatesAPlayerNamedAfterItAndLinksTheAccount() {
-        given(logins.findById(GOOGLE_ACCOUNT)).willReturn(Optional.empty());
+    void signingInWithANewProviderAccountCreatesAPlayerNamedAfterIt() {
+        given(logins.findById(GOOGLE_ACCOUNT.key())).willReturn(Optional.empty());
 
-        String code = service.startProviderSignIn("google", "1098765", "Võ Huy Đặng 🎮");
+        SignedInPlayer signedIn = service.redeemLoginCode(loginCodes.issue(
+                new VerifiedLogin("google", "1098765", "Võ Huy Đặng 🎮"))).orElseThrow();
 
         ArgumentCaptor<Player> player = ArgumentCaptor.forClass(Player.class);
         verify(players).save(player.capture());
         assertThat(player.getValue().getNickname()).isEqualTo("Võ Huy Đặng");
+        assertThat(signedIn.id()).isEqualTo(player.getValue().getId());
         ArgumentCaptor<PlayerLogin> login = ArgumentCaptor.forClass(PlayerLogin.class);
         verify(logins).save(login.capture());
-        assertThat(login.getValue().getId()).isEqualTo(GOOGLE_ACCOUNT);
+        assertThat(login.getValue().getId()).isEqualTo(GOOGLE_ACCOUNT.key());
         assertThat(login.getValue().getPlayer()).isSameAs(player.getValue());
-
-        given(players.findById(player.getValue().getId())).willReturn(Optional.of(player.getValue()));
-        assertThat(service.redeemLoginCode(code)).get()
-                .extracting(SignedInPlayer::id).isEqualTo(player.getValue().getId());
     }
 
     @Test
-    void aKnownProviderAccountSignsInToItsExistingPlayer() {
-        Player existing = new Player("Huy", NOW);
-        given(logins.findById(GOOGLE_ACCOUNT)).willReturn(Optional.of(new PlayerLogin(GOOGLE_ACCOUNT, existing, NOW)));
-        given(players.findById(existing.getId())).willReturn(Optional.of(existing));
+    void signingInWithAKnownProviderAccountUsesItsPlayer() {
+        Player existing = accountPlayer("Huy");
 
-        String code = service.startProviderSignIn("google", "1098765", "A New Google Name");
+        SignedInPlayer signedIn = service.redeemLoginCode(loginCodes.issue(GOOGLE_ACCOUNT)).orElseThrow();
 
         verify(players, never()).save(any());
         verify(logins, never()).save(any());
-        SignedInPlayer signedIn = service.redeemLoginCode(code).orElseThrow();
         assertThat(signedIn.id()).isEqualTo(existing.getId());
         assertThat(signedIn.nickname()).isEqualTo("Huy");
     }
 
     @Test
     void aLoginCodeWorksOnce() {
-        Player existing = new Player("Huy", NOW);
-        given(logins.findById(GOOGLE_ACCOUNT)).willReturn(Optional.of(new PlayerLogin(GOOGLE_ACCOUNT, existing, NOW)));
-        given(players.findById(existing.getId())).willReturn(Optional.of(existing));
-        String code = service.startProviderSignIn("google", "1098765", "Huy");
+        accountPlayer("Huy");
+        String code = loginCodes.issue(GOOGLE_ACCOUNT);
 
         assertThat(service.redeemLoginCode(code)).isPresent();
         assertThat(service.redeemLoginCode(code)).isEmpty();
         assertThat(service.redeemLoginCode("made-up")).isEmpty();
+    }
+
+    @Test
+    void aGuestSavesItselfByLinkingANewProviderAccount() {
+        Player guest = new Player("Khách", NOW);
+        given(players.findById(guest.getId())).willReturn(Optional.of(guest));
+        given(logins.findById(GOOGLE_ACCOUNT.key())).willReturn(Optional.empty());
+        given(logins.findProviders(guest.getId())).willReturn(List.of("google"));
+
+        LinkResult result = service.linkLogin(guest.getId(), loginCodes.issue(GOOGLE_ACCOUNT));
+
+        ArgumentCaptor<PlayerLogin> login = ArgumentCaptor.forClass(PlayerLogin.class);
+        verify(logins).save(login.capture());
+        assertThat(login.getValue().getPlayer()).isSameAs(guest);
+        verify(players, never()).save(any());
+        assertThat(result).isEqualTo(new LinkResult.Linked(new CurrentPlayer(guest.getId(), "Khách", List.of("google"))));
+    }
+
+    @Test
+    void linkingAnAccountThePlayerAlreadyHasChangesNothing() {
+        Player existing = accountPlayer("Huy");
+        given(logins.findProviders(existing.getId())).willReturn(List.of("google"));
+
+        LinkResult result = service.linkLogin(existing.getId(), loginCodes.issue(GOOGLE_ACCOUNT));
+
+        verify(logins, never()).save(any());
+        assertThat(result).isInstanceOf(LinkResult.Linked.class);
+    }
+
+    @Test
+    void linkingAnAccountOfAnotherPlayerIsRefusedWithACodeToSwitchToIt() {
+        Player other = accountPlayer("Huy");
+        Player guest = new Player("Khách", NOW);
+        given(players.findById(guest.getId())).willReturn(Optional.of(guest));
+
+        LinkResult result = service.linkLogin(guest.getId(), loginCodes.issue(GOOGLE_ACCOUNT));
+
+        verify(logins, never()).save(any());
+        LinkResult.BelongsToAnotherPlayer conflict = (LinkResult.BelongsToAnotherPlayer) result;
+        assertThat(conflict.nickname()).isEqualTo("Huy");
+        assertThat(service.redeemLoginCode(conflict.switchCode())).get()
+                .extracting(SignedInPlayer::id).isEqualTo(other.getId());
+    }
+
+    @Test
+    void linkingWithABadCodeIsInvalid() {
+        assertThat(service.linkLogin(java.util.UUID.randomUUID(), "made-up")).isEqualTo(new LinkResult.InvalidCode());
+    }
+
+    @Test
+    void signingOutDeletesOnlyThisToken() {
+        service.signOut("abc");
+
+        verify(tokens).deleteById(Tokens.hash("abc"));
+    }
+
+    /** A player that GOOGLE_ACCOUNT already signs in to. */
+    private Player accountPlayer(String nickname) {
+        Player player = new Player(nickname, NOW);
+        given(logins.findById(GOOGLE_ACCOUNT.key())).willReturn(Optional.of(new PlayerLogin(GOOGLE_ACCOUNT.key(), player, NOW)));
+        given(players.findById(player.getId())).willReturn(Optional.of(player));
+        return player;
     }
 }
