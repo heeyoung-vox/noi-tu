@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+import { API_URL } from './api'
+import { WordCheck } from './WordCheck'
 
 type Health =
   | { state: 'loading' }
@@ -45,6 +45,7 @@ function App() {
           <span className="down">không kết nối được ({health.message})</span>
         )}
       </p>
+      <WordCheck />
     </main>
   )
 }
