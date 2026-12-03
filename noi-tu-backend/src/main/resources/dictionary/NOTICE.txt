@@ -1,0 +1,22 @@
+Dictionary source and license
+=============================
+
+Source:  Viet74K.txt from https://github.com/duyet/vietnamese-wordlist
+Author:  Van-Duyet Le (duyet)
+License: GNU General Public License v2.0 (see LICENSE in this folder)
+
+Viet74K.txt in this folder is the original file, unmodified
+(sha256 b83d49308336f12ca46d06287d8db6e2cdc7a725d9a9dac56930051775fafb90).
+
+Modified version
+----------------
+src/main/resources/dictionary/words.txt is derived from Viet74K.txt by
+clean_dictionary.py (first created 2026-11-29). It keeps only lowercase
+Vietnamese words of two or more syllables, removes typos and loanwords, normalizes
+Unicode to NFC and tone marks to the traditional placement ("hòa", "thủy"),
+and removes duplicates. words.txt holds only the two-syllable words. The same
+cleaning without the length limit is saved to dictionary/words-all.txt.
+The derived lists are distributed under the same GPL v2.0 license.
+
+To regenerate it, run from the repo root:
+    python -X utf8 noi-tu-backend/dictionary/clean_dictionary.py
