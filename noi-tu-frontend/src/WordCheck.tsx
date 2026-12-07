@@ -28,8 +28,9 @@ export function WordCheck() {
     setCheck({ state: 'loading' })
     try {
       setCheck({ state: 'done', typed, result: await checkWord(typed) })
-    } catch (error: unknown) {
-      setCheck({ state: 'error', message: error instanceof Error ? error.message : String(error) })
+    } catch {
+      // The server's own message is English ("Validation failure"), so show a Vietnamese one instead.
+      setCheck({ state: 'error', message: `Không kiểm tra được từ này (tối đa ${MAX_LENGTH} ký tự). Hãy thử lại.` })
     }
   }
 
@@ -58,7 +59,7 @@ export function WordCheck() {
 
       <div className="result" aria-live="polite">
         {check.state === 'loading' && <p className="muted">Đang kiểm tra…</p>}
-        {check.state === 'error' && <p className="down">Lỗi: {check.message}</p>}
+        {check.state === 'error' && <p className="down">{check.message}</p>}
         {check.state === 'done' && <ResultText typed={check.typed} result={check.result} token={savedToken()} />}
       </div>
     </section>

@@ -14,6 +14,11 @@ function isIos(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent)
 }
 
+/** A phone (not a tablet or a desktop). Android phones say "Mobile" in the user agent; tablets don't. */
+function isPhone(): boolean {
+  return /iPhone|iPod|Android.+Mobile|Mobile.+Android/.test(navigator.userAgent)
+}
+
 function hintDismissed(): boolean {
   try {
     return localStorage.getItem(IOS_HINT_KEY) === '1'
@@ -25,6 +30,7 @@ function hintDismissed(): boolean {
 export function InstallButton() {
   const [available, setAvailable] = useState(() => window.__noituInstall !== undefined)
   const [standalone] = useState(isStandalone)
+  const [phone] = useState(isPhone)
   const [hintHidden, setHintHidden] = useState(hintDismissed)
 
   useEffect(() => {
@@ -33,7 +39,7 @@ export function InstallButton() {
     return () => window.removeEventListener('noitu:install-available', onAvailable)
   }, [])
 
-  if (standalone) return null
+  if (standalone || !phone) return null
 
   if (available) {
     const install = async () => {

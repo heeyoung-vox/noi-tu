@@ -265,9 +265,12 @@ export function RoomScreen({
               </ul>
               {view.error && <p className="down">{ERROR_TEXT[view.error]}</p>}
               {isHost ? (
-                <button type="button" disabled={view.players.length < 2} onClick={() => send('/app/room/start')}>
-                  Bắt đầu
-                </button>
+                <>
+                  <button type="button" disabled={view.players.length < 2} onClick={() => send('/app/room/start')}>
+                    Bắt đầu
+                  </button>
+                  {view.players.length < 2 && <p className="muted">Cần ít nhất 2 người để bắt đầu.</p>}
+                </>
               ) : (
                 <p className="muted">Đang chờ chủ phòng…</p>
               )}
@@ -351,7 +354,14 @@ export function RoomScreen({
           <p className="status">
             {myTurn ? (
               <>
-                Bắt đầu bằng <strong>“{expected}”</strong> · <strong>{secondsLeft}</strong>s
+                {expected ? (
+                  <>
+                    Bắt đầu bằng <strong>“{expected}”</strong>
+                  </>
+                ) : (
+                  'Bạn đi trước: nhập từ bất kỳ'
+                )}{' '}
+                · <strong>{secondsLeft}</strong>s
               </>
             ) : (
               'Chưa đến lượt bạn'
@@ -362,7 +372,7 @@ export function RoomScreen({
               ref={input}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder={myTurn ? `${expected ?? ''} …` : ''}
+              placeholder={myTurn ? (expected ? `${expected} …` : 'nhập từ bất kỳ') : ''}
               maxLength={60}
               disabled={!myTurn}
               autoComplete="off"
