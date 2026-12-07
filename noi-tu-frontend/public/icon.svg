@@ -1,7 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#aa3bff"/>
-  <text x="256" y="322" font-family="Arial, Helvetica, sans-serif" font-size="210" font-weight="700" text-anchor="middle" fill="#fff">NT</text>
-  <circle cx="150" cy="400" r="14" fill="#fff" opacity=".85"/>
-  <rect x="164" y="396" width="184" height="8" fill="#fff" opacity=".85"/>
-  <circle cx="362" cy="400" r="14" fill="#fff" opacity=".85"/>
+  <rect width="512" height="512" rx="96" fill="#c8412b"/>
+  <rect x="236" y="262" width="40" height="22" fill="#7d2616"/>
+  <rect x="70" y="150" width="180" height="214" rx="14" fill="#7d2616"/>
+  <rect x="70" y="150" width="180" height="200" rx="14" fill="#fbf4e4"/>
+  <rect x="262" y="150" width="180" height="214" rx="14" fill="#7d2616"/>
+  <rect x="262" y="150" width="180" height="200" rx="14" fill="#fbf4e4"/>
+  <text x="160" y="292" font-family="'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif" font-size="150" font-weight="700" text-anchor="middle" fill="#1d1a16">N</text>
+  <text x="352" y="292" font-family="'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif" font-size="150" font-weight="700" text-anchor="middle" fill="#c8412b">T</text>
+  <rect x="290" y="316" width="124" height="8" fill="#c8412b"/>
 </svg>

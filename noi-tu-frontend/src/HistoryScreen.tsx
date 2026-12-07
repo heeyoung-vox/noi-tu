@@ -82,7 +82,7 @@ export function HistoryScreen({ token, onExit }: { token: string; onExit: () => 
         </p>
       )}
       {hasMore && !loading && (
-        <button type="button" onClick={load}>
+        <button type="button" className="secondary" onClick={load}>
           Xem thêm
         </button>
       )}

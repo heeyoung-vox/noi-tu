@@ -35,7 +35,7 @@ export function WordCheck() {
   }
 
   return (
-    <section className="form-box">
+    <section className="form-box word-check">
       <form onSubmit={onSubmit}>
         <label htmlFor="word">Kiểm tra một từ</label>
         <div className="row">

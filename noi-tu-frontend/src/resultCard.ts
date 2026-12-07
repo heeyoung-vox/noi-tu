@@ -8,7 +8,7 @@ export type ResultCardInput = {
   lastWord?: string
 }
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+const FONT = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
 
 /** Breaks `text` into lines no wider than `maxWidth` using the current context font. A single over-long word is cut by characters. */
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -44,8 +44,8 @@ export async function renderResultCard(input: ResultCardInput): Promise<Blob> {
   if (!ctx) throw new Error('canvas unavailable')
 
   const gradient = ctx.createLinearGradient(0, 0, SIZE, SIZE)
-  gradient.addColorStop(0, '#aa3bff')
-  gradient.addColorStop(1, '#4b1d95')
+  gradient.addColorStop(0, '#c8412b')
+  gradient.addColorStop(1, '#7d2616')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, SIZE, SIZE)
 
@@ -54,7 +54,7 @@ export async function renderResultCard(input: ResultCardInput): Promise<Blob> {
   ctx.textBaseline = 'middle'
 
   ctx.font = `bold 130px ${FONT}`
-  const headline = wrap(ctx, `Chuỗi ${input.length} từ! 🔥`, SIZE - 160)
+  const headline = wrap(ctx, `Chuỗi ${input.length} từ!`, SIZE - 160)
   headline.forEach((line, i) => ctx.fillText(line, SIZE / 2, 250 + i * 150))
 
   ctx.font = `bold 84px ${FONT}`

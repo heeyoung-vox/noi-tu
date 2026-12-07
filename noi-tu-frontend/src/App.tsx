@@ -85,12 +85,17 @@ function App() {
   }
 
   return (
-    <main className="page">
-      <h1>Nối Từ</h1>
-      <p className="server">
-        Máy chủ: <span className={health.status === 'UP' ? 'up' : 'down'}>{health.status}</span>
-      </p>
+    <main className="page home">
+      <header className="home-head">
+        <h1>
+          <span className="tile">Nối</span> <span className="tile tile-link">Từ</span>
+        </h1>
+        <p className="server">
+          Máy chủ: <span className={health.status === 'UP' ? 'up' : 'down'}>{health.status}</span>
+        </p>
+      </header>
       <InstallButton />
+      <div className="home-grid">
       <PlayerBox
         invite={invite}
         onQuickMatch={setMatching}
@@ -104,6 +109,7 @@ function App() {
         }}
       />
       <WordCheck />
+      </div>
     </main>
   )
 }

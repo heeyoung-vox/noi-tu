@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { WS_URL, type SignedInPlayer } from './api'
 import { lastSyllable, rejectionText, useVisibleHeight, type Rejection } from './gameShared'
 import { shareResult } from './share'
+import { WordTiles } from './WordTiles'
 import { useVisibleReconnect } from './useVisibleReconnect'
 
 /** What the server sends after every change (see SoloView.java). */
@@ -189,14 +190,16 @@ export function GameScreen({
             <li key={word} className={isBot ? 'bot' : 'you'}>
               <span className="bubble">
                 {tappable ? (
-                  <>
-                    {word.slice(0, word.length - (expected?.length ?? 0))}
-                    <button type="button" className="syllable" onClick={tapSyllable}>
+                  <span className="tiles">
+                    {word.slice(0, word.length - (expected?.length ?? 0)).trim() && (
+                      <WordTiles word={word.slice(0, word.length - (expected?.length ?? 0))} linkedIn={index > 0} />
+                    )}
+                    <button type="button" className="tile syllable" onClick={tapSyllable}>
                       {expected}
                     </button>
-                  </>
+                  </span>
                 ) : (
-                  word
+                  <WordTiles word={word} linkedIn={index > 0} linkedOut={index < chainLength - 1} />
                 )}
               </span>
             </li>

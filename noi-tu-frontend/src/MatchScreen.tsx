@@ -101,7 +101,7 @@ export function MatchScreen({
         <p className="match-seconds" aria-live="off">
           {seconds}s
         </p>
-        <button type="button" onClick={cancel}>
+        <button type="button" className="secondary" onClick={cancel}>
           Hủy
         </button>
       </div>

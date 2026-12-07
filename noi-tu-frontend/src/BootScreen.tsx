@@ -60,14 +60,18 @@ export function BootScreen({ onReady }: { onReady: (status: string) => void }) {
 
   return (
     <main className="page boot-page">
-      <div className="boot-spinner" role="status" aria-label="Đang tải" />
+      <div className="boot-spinner" role="status" aria-label="Đang tải">
+        <span />
+        <span />
+        <span />
+      </div>
       <h1>Đang khởi động máy chủ…</h1>
       <p className="muted">Đã chờ {seconds} giây</p>
       {seconds >= REASSURE_AFTER_S && (
         <p className="muted">Máy chủ miễn phí cần chút thời gian để thức dậy, thường dưới một phút</p>
       )}
       {seconds >= RETRY_BUTTON_AFTER_S && (
-        <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+        <button type="button" className="secondary" onClick={() => setAttempt((n) => n + 1)}>
           Thử lại
         </button>
       )}

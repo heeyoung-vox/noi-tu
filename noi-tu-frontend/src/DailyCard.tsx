@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchDaily, type DailyInfo } from './api'
+import { WordTiles } from './WordTiles'
 
 /** Today's challenge: start word, my best, a play button and the top 10. */
 export function DailyCard({ token, onPlay }: { token: string; onPlay: () => void }) {
@@ -24,7 +25,7 @@ export function DailyCard({ token, onPlay }: { token: string; onPlay: () => void
       {daily && (
         <>
           <p>
-            Từ bắt đầu: <strong>{daily.startWord}</strong>
+            Từ bắt đầu: <WordTiles word={daily.startWord} small />
           </p>
           <p className="muted">
             Kỷ lục của bạn: {daily.bestLength === null ? 'Chưa chơi' : `${daily.bestLength} từ`}

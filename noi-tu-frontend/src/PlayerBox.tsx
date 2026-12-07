@@ -229,6 +229,7 @@ export function PlayerBox({
     const isGuest = profile === null || profile.providers.length === 0
     return (
       <>
+      <div className="home-play">
       <section className="player form-box">
         <p>
           Xin chào, <strong>{player.nickname}</strong>!
@@ -260,23 +261,23 @@ export function PlayerBox({
           <button type="button" onClick={() => onQuickMatch(player)}>
             Chơi nhanh
           </button>
-          <button type="button" onClick={() => onPlay(player, 'EASY')}>
+          <button type="button" className="secondary" onClick={() => onPlay(player, 'EASY')}>
             Chơi với máy (dễ)
           </button>
-          <button type="button" onClick={() => onPlay(player, 'HARD')}>
+          <button type="button" className="secondary" onClick={() => onPlay(player, 'HARD')}>
             Chơi với máy (khó)
           </button>
-          <button type="button" onClick={() => onRoom(player, null)}>
+          <button type="button" className="secondary" onClick={() => onRoom(player, null)}>
             Tạo phòng
           </button>
-          <button type="button" onClick={() => onHistory(player)}>
+          <button type="button" className="secondary" onClick={() => onHistory(player)}>
             Lịch sử đấu
           </button>
           {profile &&
             isGuest &&
             !conflict &&
             PROVIDERS.map((provider) => (
-              <button key={provider} type="button" onClick={() => startSavingGuest(provider)}>
+              <button key={provider} type="button" className="secondary" onClick={() => startSavingGuest(provider)}>
                 Lưu bằng {PROVIDER_NAMES[provider]}
               </button>
             ))}
@@ -312,14 +313,18 @@ export function PlayerBox({
         </form>
         {messages}
       </section>
-      <DailyCard token={player.token} onPlay={() => onDaily(player)} />
-      <Leaderboard token={player.token} />
+      </div>
+      <div className="home-side">
+        <DailyCard token={player.token} onPlay={() => onDaily(player)} />
+        <Leaderboard token={player.token} />
+      </div>
       </>
     )
   }
 
   const length = nickname.trim().length
   return (
+    <div className="home-play">
     <section className="player form-box">
       {invite && <p className="up">Đăng nhập hoặc nhập tên để vào phòng {invite}</p>}
       <form onSubmit={onSubmit}>
@@ -350,5 +355,6 @@ export function PlayerBox({
       ))}
       {messages}
     </section>
+    </div>
   )
 }

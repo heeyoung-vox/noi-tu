@@ -1,64 +1,75 @@
+/* Design tokens. Light is warm paper and ink; dark is warm charcoal. One accent (lacquer vermilion). */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --paper: #f6f1e7;
+  --panel: #fbf8f1;
+  --tile: #fffdf8;
+  --ink: #1d1a16;
+  --ink-2: #6a6154;
+  --line: rgba(29, 26, 22, 0.18);
+  --line-strong: rgba(29, 26, 22, 0.5);
+  --edge: #cdc2aa;
+  --track: #1d1a16;
+  --accent: #bd3a24;
+  --accent-edge: #8a2616;
+  --accent-soft: rgba(189, 58, 36, 0.09);
+  --on-accent: #fffaf0;
+  --ok: #2f6b4f;
+  --ok-soft: rgba(47, 107, 79, 0.13);
+  --err: #8a2a1c;
+  --err-soft: rgba(138, 42, 28, 0.11);
+  --warn-bg: #efe0b4;
+  --warn-ink: #5a4210;
+  --scrim: rgba(29, 26, 22, 0.62);
 
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
+  /* type scale: 13 / 16 / 22 / 32 / 44 */
+  --t-s: 0.8125rem;
+  --t-m: 1rem;
+  --t-l: 1.375rem;
+  --t-xl: 2rem;
+  --t-xxl: 2.75rem;
+
+  font: 16px/1.5 var(--sans);
   color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
+  color: var(--ink);
+  background: var(--paper);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+    --paper: #171512;
+    --panel: #1e1b17;
+    --tile: #2a261f;
+    --ink: #f1e9d8;
+    --ink-2: #aca28f;
+    --line: rgba(241, 233, 216, 0.17);
+    --line-strong: rgba(241, 233, 216, 0.45);
+    --edge: #0d0c0a;
+    --track: #0c0b09;
+    --accent: #e5604a;
+    --accent-edge: #a63a28;
+    --accent-soft: rgba(229, 96, 74, 0.14);
+    --on-accent: #171512;
+    --ok: #74c19a;
+    --ok-soft: rgba(116, 193, 154, 0.15);
+    --err: #f39a86;
+    --err-soft: rgba(243, 154, 134, 0.14);
+    --warn-bg: #3b2f14;
+    --warn-ink: #efd89c;
+    --scrim: rgba(0, 0, 0, 0.68);
   }
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -66,46 +77,140 @@ body {
   margin: 0;
 }
 
+#root {
+  width: 1080px;
+  max-width: 100%;
+  margin: 0 auto;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
 h1,
 h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+  font-size: var(--t-xxl);
+  letter-spacing: -0.02em;
 }
+
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+  font-size: var(--t-l);
 }
+
 p {
   margin: 0;
 }
 
-code,
-.counter {
+code {
   font-family: var(--mono);
-  display: inline-flex;
+  font-size: var(--t-s);
+  padding: 2px 6px;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  color: var(--text-h);
+  background: var(--panel);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+strong {
+  font-weight: 650;
+}
+
+/* Buttons: solid accent with a pressed edge; .secondary is outlined; .link is text. 44px tap targets. */
+button {
+  min-height: 44px;
+  padding: 8px 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 1px solid var(--accent-edge);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.08s, background-color 0.15s;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.secondary {
+  color: var(--ink);
+  background: transparent;
+  border-color: var(--line-strong);
+}
+
+button.secondary:hover:not(:disabled) {
+  filter: none;
+  background: var(--accent-soft);
+}
+
+button.link {
+  min-height: 0;
+  padding: 0;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button.link:hover:not(:disabled) {
+  filter: none;
+  text-decoration-thickness: 2px;
+}
+
+button.link:active:not(:disabled) {
+  transform: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input {
+  min-height: 44px;
+  padding: 8px 12px;
+  /* 16px or more stops iPhone Safari from zooming in when the box is focused */
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--tile);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+input::placeholder {
+  color: var(--ink-2);
+  opacity: 0.8;
+}
+
+input:focus {
+  border-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
 }
