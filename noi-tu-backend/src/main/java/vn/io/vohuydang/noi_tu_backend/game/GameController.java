@@ -1,6 +1,7 @@
 package vn.io.vohuydang.noi_tu_backend.game;
 
 import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Controller;
 
 import vn.io.vohuydang.noi_tu_backend.player.PlayerPrincipal;
@@ -15,6 +16,10 @@ class GameController {
     record PlayRequest(String text) {
     }
 
+    /** The body of /app/solo/start; it may be missing, which means easy. */
+    record StartRequest(Difficulty difficulty) {
+    }
+
     private final SoloGames soloGames;
 
     GameController(SoloGames soloGames) {
@@ -22,8 +27,9 @@ class GameController {
     }
 
     @MessageMapping("/solo/start")
-    void start(PlayerPrincipal player) {
-        soloGames.start(player.getName());
+    void start(@Payload(required = false) StartRequest request, PlayerPrincipal player) {
+        Difficulty difficulty = request == null || request.difficulty() == null ? Difficulty.EASY : request.difficulty();
+        soloGames.start(player.getName(), difficulty);
     }
 
     @MessageMapping("/solo/play")

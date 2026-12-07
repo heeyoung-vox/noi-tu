@@ -1,4 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { DailyCard } from './DailyCard'
+import type { Difficulty } from './GameScreen'
+import { Leaderboard } from './Leaderboard'
 import {
   createGuest,
   fetchMe,
@@ -92,7 +95,22 @@ async function finishProviderLogin(): Promise<ProviderLogin> {
 
 const providerLogin = finishProviderLogin()
 
-export function PlayerBox({ onPlay }: { onPlay: (player: SignedInPlayer) => void }) {
+export function PlayerBox({
+  invite,
+  onPlay,
+  onRoom,
+  onQuickMatch,
+  onDaily,
+  onHistory,
+}: {
+  invite: string | null
+  onPlay: (player: SignedInPlayer, difficulty: Difficulty) => void
+  /** code = null creates a new room, otherwise joins that room. */
+  onRoom: (player: SignedInPlayer, code: string | null) => void
+  onQuickMatch: (player: SignedInPlayer) => void
+  onDaily: (player: SignedInPlayer) => void
+  onHistory: (player: SignedInPlayer) => void
+}) {
   const [player, setPlayer] = useState<SignedInPlayer | null>(loadPlayer)
   const [profile, setProfile] = useState<CurrentPlayer | null>(null)
   const [conflict, setConflict] = useState<LinkConflict | null>(null)
@@ -100,6 +118,7 @@ export function PlayerBox({ onPlay }: { onPlay: (player: SignedInPlayer) => void
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [roomCode, setRoomCode] = useState('')
 
   function switchPlayer(next: SignedInPlayer | null) {
     savePlayer(next)
@@ -154,6 +173,11 @@ export function PlayerBox({ onPlay }: { onPlay: (player: SignedInPlayer) => void
     return () => controller.abort()
   }, [token])
 
+  // An invite link was opened: join as soon as there is a signed-in player (saved, guest or Google).
+  useEffect(() => {
+    if (invite && player) onRoom(player, invite)
+  }, [invite, player, onRoom])
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
@@ -204,6 +228,7 @@ export function PlayerBox({ onPlay }: { onPlay: (player: SignedInPlayer) => void
     // Until /api/me answers (or while offline) we don't know, so signing out warns as if this were a guest.
     const isGuest = profile === null || profile.providers.length === 0
     return (
+      <>
       <section className="player form-box">
         <p>
           Xin chào, <strong>{player.nickname}</strong>!
@@ -232,8 +257,20 @@ export function PlayerBox({ onPlay }: { onPlay: (player: SignedInPlayer) => void
           </div>
         )}
         <div className="actions">
-          <button type="button" onClick={() => onPlay(player)}>
-            Chơi với máy
+          <button type="button" onClick={() => onQuickMatch(player)}>
+            Chơi nhanh
+          </button>
+          <button type="button" onClick={() => onPlay(player, 'EASY')}>
+            Chơi với máy (dễ)
+          </button>
+          <button type="button" onClick={() => onPlay(player, 'HARD')}>
+            Chơi với máy (khó)
+          </button>
+          <button type="button" onClick={() => onRoom(player, null)}>
+            Tạo phòng
+          </button>
+          <button type="button" onClick={() => onHistory(player)}>
+            Lịch sử đấu
           </button>
           {profile &&
             isGuest &&
@@ -247,14 +284,44 @@ export function PlayerBox({ onPlay }: { onPlay: (player: SignedInPlayer) => void
             Đăng xuất
           </button>
         </div>
+        <form
+          className="room-join"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (roomCode.length === 5) onRoom(player, roomCode)
+          }}
+        >
+          <label htmlFor="room-code">Vào phòng của bạn bè</label>
+          <div className="row">
+            <input
+              id="room-code"
+              value={roomCode}
+              onChange={(event) => setRoomCode(event.target.value.toUpperCase())}
+              placeholder="MÃ PHÒNG"
+              maxLength={5}
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+            />
+            <button type="submit" disabled={roomCode.length !== 5}>
+              Vào phòng
+            </button>
+          </div>
+        </form>
         {messages}
       </section>
+      <DailyCard token={player.token} onPlay={() => onDaily(player)} />
+      <Leaderboard token={player.token} />
+      </>
     )
   }
 
   const length = nickname.trim().length
   return (
     <section className="player form-box">
+      {invite && <p className="up">Đăng nhập hoặc nhập tên để vào phòng {invite}</p>}
       <form onSubmit={onSubmit}>
         <label htmlFor="nickname">Tên của bạn</label>
         <div className="row">

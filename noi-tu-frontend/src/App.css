@@ -297,3 +297,275 @@
 .game-result-card p {
   margin: 0;
 }
+
+/* Room screen (Day 3). Prefixed room- so these can't collide with the solo screen's classes. */
+.room-lobby,
+.room-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.room-lobby p,
+.room-empty p {
+  margin: 0;
+}
+
+.room-code {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-h);
+}
+
+.room-lobby-players {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-lobby-players li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-h);
+}
+
+.room-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--code-bg);
+  font-size: 12px;
+}
+
+.room-strip {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.room-chip {
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-h);
+  font-size: 14px;
+}
+
+.room-chip.room-turn {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.room-chip.room-out {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.room-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 80%;
+}
+
+.you .room-msg {
+  align-items: flex-end;
+}
+
+.room-msg .bubble {
+  max-width: 100%;
+}
+
+.room-author {
+  padding: 0 6px 2px;
+  font-size: 12px;
+}
+
+.form-box .room-join {
+  margin-top: 16px;
+}
+
+.conn-banner {
+  margin: 0;
+  padding: 6px 12px;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.room-away {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+}
+
+.match-box {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.match-title {
+  margin: 0;
+  font-size: 20px;
+  color: var(--text-h);
+}
+
+.match-seconds {
+  margin: 0;
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-card,
+.board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.daily-title,
+.board-title {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-h);
+}
+
+.daily-list,
+.board-list,
+.hist-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-list li,
+.board-list li {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-name,
+.board-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-rank,
+.board-rank {
+  width: 24px;
+  color: var(--text);
+  opacity: 0.7;
+}
+
+.hist-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.hist-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border, #e5e4e7);
+}
+
+.hist-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hist-mode {
+  flex: 1;
+  font-weight: 600;
+}
+
+.hist-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.hist-won {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.hist-lost {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.hist-up {
+  color: #166534;
+  font-weight: 600;
+}
+
+.hist-down {
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.hist-meta {
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.boot-page {
+  min-height: 100svh;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.boot-spinner {
+  width: 48px;
+  height: 48px;
+  border: 5px solid rgba(170, 59, 255, 0.25);
+  border-top-color: #aa3bff;
+  border-radius: 50%;
+  animation: boot-spin 0.9s linear infinite;
+}
+
+@keyframes boot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.install-button {
+  margin-top: 8px;
+}
+
+.install-hint {
+  margin: 8px 0 0;
+  font-size: 0.9em;
+}

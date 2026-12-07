@@ -22,11 +22,20 @@ public class Player extends AssignedIdEntity<UUID> {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** Quick-match Elo. Starts at {@link #START_RATING}. */
+    @Column(nullable = false)
+    private int rating = START_RATING;
+
+    @Column(name = "rated_games", nullable = false)
+    private int ratedGames;
+
+    public static final int START_RATING = 1000;
+
     protected Player() {
         // for JPA
     }
 
-    Player(String nickname, Instant createdAt) {
+    public Player(String nickname, Instant createdAt) {
         this.id = UUID.randomUUID();
         this.nickname = nickname;
         this.createdAt = createdAt;
@@ -43,5 +52,19 @@ public class Player extends AssignedIdEntity<UUID> {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public int getRating() {
+        return rating;
+    }
+
+    public int getRatedGames() {
+        return ratedGames;
+    }
+
+    /** Sets the rating after a rated game and counts the game. */
+    public void applyRatedGame(int newRating) {
+        this.rating = newRating;
+        this.ratedGames++;
     }
 }

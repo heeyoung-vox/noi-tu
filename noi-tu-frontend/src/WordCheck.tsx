@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { checkWord, type WordCheckResult } from './api'
+import { checkWord, reportWord, type SignedInPlayer, type WordCheckResult } from './api'
 
 const MAX_LENGTH = 60
 
@@ -8,6 +8,14 @@ type Check =
   | { state: 'loading' }
   | { state: 'done'; typed: string; result: WordCheckResult }
   | { state: 'error'; message: string }
+
+function savedToken(): string | null {
+  try {
+    return (JSON.parse(localStorage.getItem('noitu.player') ?? 'null') as SignedInPlayer | null)?.token ?? null
+  } catch {
+    return null
+  }
+}
 
 export function WordCheck() {
   const [text, setText] = useState('')
@@ -51,15 +59,42 @@ export function WordCheck() {
       <div className="result" aria-live="polite">
         {check.state === 'loading' && <p className="muted">Đang kiểm tra…</p>}
         {check.state === 'error' && <p className="down">Lỗi: {check.message}</p>}
-        {check.state === 'done' && <ResultText typed={check.typed} result={check.result} />}
+        {check.state === 'done' && <ResultText typed={check.typed} result={check.result} token={savedToken()} />}
       </div>
     </section>
   )
 }
 
-function ResultText({ typed, result }: { typed: string; result: WordCheckResult }) {
+function ReportButton({ typed, token }: { typed: string; token: string }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'limit' | 'error'>('idle')
+  async function send() {
+    setState('sending')
+    try {
+      setState((await reportWord(token, typed)) === 'limit' ? 'limit' : 'sent')
+    } catch {
+      setState('error')
+    }
+  }
+  if (state === 'sent') return <p className="up">Đã gửi, cảm ơn!</p>
+  if (state === 'limit') return <p className="down">Bạn đã báo quá nhiều từ hôm nay</p>
+  return (
+    <>
+      <button type="button" className="link" disabled={state === 'sending'} onClick={() => void send()}>
+        Báo từ này còn thiếu
+      </button>
+      {state === 'error' && <p className="down">Không gửi được, hãy thử lại.</p>}
+    </>
+  )
+}
+
+function ResultText({ typed, result, token }: { typed: string; result: WordCheckResult; token: string | null }) {
   if (!result.valid) {
-    return <p className="down">✗ “{typed}” không có trong từ điển.</p>
+    return (
+      <>
+        <p className="down">✗ “{typed}” không có trong từ điển.</p>
+        {token && <ReportButton key={typed} typed={typed} token={token} />}
+      </>
+    )
   }
   return (
     <>

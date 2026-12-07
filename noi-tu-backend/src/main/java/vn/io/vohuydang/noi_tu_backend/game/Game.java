@@ -69,6 +69,20 @@ public final class Game {
     }
 
     /**
+     * Puts a fixed first word in the chain as if the current player had played it (the daily challenge opens with the
+     * same word for everyone), and passes the turn on. Only before any word was played; no dictionary check, since
+     * the caller chose the word.
+     */
+    public void seedFirstWord(Word word, Instant now) {
+        if (isFinished() || !chain.isEmpty()) {
+            throw new IllegalStateException("The first word can only be seeded into an empty, running game");
+        }
+        chain.add(word);
+        played.add(word);
+        passTurn(now);
+    }
+
+    /**
      * Called by the timer. If the current player's time (plus grace) is up, they are out and the name is returned;
      * otherwise nothing happens. Safe to call early or twice.
      */

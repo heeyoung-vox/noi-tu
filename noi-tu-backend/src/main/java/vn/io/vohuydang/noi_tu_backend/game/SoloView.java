@@ -13,9 +13,16 @@ import java.util.List;
  *                   so a phone whose clock is wrong still shows the right time left
  * @param outcome    null while playing
  * @param rejection  why the player's last word didn't count; null otherwise
+ * @param daily      true in a daily challenge (the chain opened with the day's word)
  */
 public record SoloView(List<String> chain, Turn turn, Instant deadline, Instant serverTime, Outcome outcome,
-        Rejection rejection) {
+        Rejection rejection, boolean daily) {
+
+    /** A normal (non-daily) view; keeps the original six-argument form working. */
+    public SoloView(List<String> chain, Turn turn, Instant deadline, Instant serverTime, Outcome outcome,
+            Rejection rejection) {
+        this(chain, turn, deadline, serverTime, outcome, rejection, false);
+    }
 
     public enum Turn { YOU, BOT }
 

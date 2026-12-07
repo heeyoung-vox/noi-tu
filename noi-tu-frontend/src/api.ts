@@ -105,3 +105,76 @@ async function readJson<T>(response: Response): Promise<T> {
   }
   return response.json()
 }
+
+function authHeaders(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}` }
+}
+
+export type HistoryItem = {
+  id: string | number
+  mode: 'SOLO' | 'ROOM' | 'QUICK' | 'DAILY'
+  endedAt: string
+  result: 'WON' | 'LOST'
+  words: number
+  opponents: string[]
+  ratingChange: number | null
+}
+
+export type HistoryPage = { items: HistoryItem[]; hasMore: boolean }
+
+export async function fetchHistory(token: string, page: number, size = 20): Promise<HistoryPage> {
+  const query = new URLSearchParams({ page: String(page), size: String(size) })
+  return readJson(await fetch(`${API_URL}/api/me/history?${query}`, { headers: authHeaders(token) }))
+}
+
+export type MyRating = { rating: number; games: number }
+
+export async function fetchMyRating(token: string): Promise<MyRating> {
+  return readJson(await fetch(`${API_URL}/api/me/rating`, { headers: authHeaders(token) }))
+}
+
+export type RatingRow = { rank: number; nickname: string; rating: number }
+
+export async function fetchRatingLeaderboard(token: string): Promise<RatingRow[]> {
+  return readJson(await fetch(`${API_URL}/api/leaderboard/rating`, { headers: authHeaders(token) }))
+}
+
+export type DailyInfo = {
+  date: string
+  startWord: string
+  bestLength: number | null
+  leaderboard: { rank: number; nickname: string; length: number }[]
+}
+
+export async function fetchDaily(token: string): Promise<DailyInfo> {
+  return readJson(await fetch(`${API_URL}/api/daily`, { headers: authHeaders(token) }))
+}
+
+/** Reports a missing word. Resolves to 'limit' when the player reported too many today. */
+export async function reportWord(token: string, text: string, note?: string): Promise<'ok' | 'limit'> {
+  const response = await fetch(`${API_URL}/api/words/reports`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+    body: JSON.stringify({ text, note }),
+  })
+  if (response.status === 429) return 'limit'
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return 'ok'
+}
+
+/** Fire-and-forget analytics: never blocks the UI, failures are ignored. */
+export function trackEvent(name: 'share_clicked' | 'install_prompt_shown' | 'install_accepted', props?: object) {
+  let token: string | undefined
+  try {
+    token = (JSON.parse(localStorage.getItem('noitu.player') ?? 'null') as SignedInPlayer | null)?.token
+  } catch {
+    token = undefined
+  }
+  if (!token) return
+  fetch(`${API_URL}/api/events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+    body: JSON.stringify({ name, props }),
+    keepalive: true,
+  }).catch(() => {})
+}

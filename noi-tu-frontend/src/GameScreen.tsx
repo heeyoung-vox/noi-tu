@@ -1,8 +1,9 @@
 import { Client } from '@stomp/stompjs'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { WS_URL, type SignedInPlayer } from './api'
-
-type Reason = 'NOT_IN_DICTIONARY' | 'WRONG_START' | 'ALREADY_PLAYED' | 'NOT_YOUR_TURN' | 'TOO_LATE' | 'GAME_OVER'
+import { lastSyllable, rejectionText, useVisibleHeight, type Rejection } from './gameShared'
+import { shareResult } from './share'
+import { useVisibleReconnect } from './useVisibleReconnect'
 
 /** What the server sends after every change (see SoloView.java). */
 type SoloView = {
@@ -11,57 +12,28 @@ type SoloView = {
   deadline: string
   serverTime: string
   outcome: 'WON' | 'LOST' | null
-  rejection: { text: string; reason: Reason } | null
+  rejection: Rejection | null
 }
 
 type Connection = 'connecting' | 'connected' | 'unauthorized'
 
-const lastSyllable = (word: string | undefined) => word?.split(' ').at(-1)
+export type Difficulty = 'EASY' | 'HARD'
 
-function rejectionText(rejection: NonNullable<SoloView['rejection']>, expected: string | undefined): string {
-  const typed = `“${rejection.text}”`
-  switch (rejection.reason) {
-    case 'NOT_IN_DICTIONARY':
-      return `${typed} không có trong từ điển.`
-    case 'WRONG_START':
-      return `${typed} phải bắt đầu bằng “${expected}”.`
-    case 'ALREADY_PLAYED':
-      return `${typed} đã được dùng trong ván này.`
-    case 'NOT_YOUR_TURN':
-      return 'Chưa đến lượt bạn.'
-    case 'TOO_LATE':
-      return 'Hết giờ rồi.'
-    case 'GAME_OVER':
-      return 'Ván đã kết thúc.'
-  }
-}
-
-/**
- * Keeps the screen exactly as tall as the part of the page the player can see. On iPhone the on-screen keyboard
- * doesn't shrink `dvh` units, but it does shrink `visualViewport`, so the input stays above the keyboard.
- */
-function useVisibleHeight() {
-  useEffect(() => {
-    const viewport = window.visualViewport
-    if (!viewport) return
-    const update = () => {
-      document.documentElement.style.setProperty('--app-height', `${viewport.height}px`)
-      // iOS may scroll the page behind the keyboard; put it back so the header stays in view.
-      window.scrollTo(0, 0)
-    }
-    update()
-    viewport.addEventListener('resize', update)
-    viewport.addEventListener('scroll', update)
-    return () => {
-      viewport.removeEventListener('resize', update)
-      viewport.removeEventListener('scroll', update)
-      document.documentElement.style.removeProperty('--app-height')
-    }
-  }, [])
-}
+const DIFFICULTY_LABEL: Record<Difficulty, string> = { EASY: 'Dễ', HARD: 'Khó' }
 
 /** A solo game against the bot. The server decides everything; this screen only draws the latest SoloView. */
-export function GameScreen({ player, onExit }: { player: SignedInPlayer; onExit: () => void }) {
+export function GameScreen({
+  player,
+  difficulty,
+  mode = 'solo',
+  onExit,
+}: {
+  player: SignedInPlayer
+  difficulty: Difficulty
+  /** 'daily' is today's challenge: same screen, started through /app/daily/start. */
+  mode?: 'solo' | 'daily'
+  onExit: () => void
+}) {
   const [connection, setConnection] = useState<Connection>('connecting')
   const [view, setView] = useState<SoloView | null>(null)
   // When the current turn ends, on this phone's clock: now + (deadline - serverTime) when the view arrived.
@@ -70,9 +42,20 @@ export function GameScreen({ player, onExit }: { player: SignedInPlayer; onExit:
   const [turnMs, setTurnMs] = useState(1)
   const [now, setNow] = useState(() => Date.now())
   const [text, setText] = useState('')
+  const [copied, setCopied] = useState(false)
   const client = useRef<Client | null>(null)
   const chainEnd = useRef<HTMLLIElement | null>(null)
   const input = useRef<HTMLInputElement | null>(null)
+  // The connection effect reads this, so changing difficulty does not reconnect.
+  const difficultyRef = useRef(difficulty)
+  useEffect(() => {
+    difficultyRef.current = difficulty
+  }, [difficulty])
+  const daily = mode === 'daily'
+  const dailyRef = useRef(daily)
+  useEffect(() => {
+    dailyRef.current = daily
+  }, [daily])
   useVisibleHeight()
 
   useEffect(() => {
@@ -96,7 +79,16 @@ export function GameScreen({ player, onExit }: { player: SignedInPlayer; onExit:
           if (next.turn === 'BOT' && next.rejection === null) setText('')
         })
         // First connect: start a game. Reconnect: ask for the game we were in.
-        stomp.publish({ destination: started ? '/app/solo/state' : '/app/solo/start' })
+        if (started) {
+          stomp.publish({ destination: '/app/solo/state' })
+        } else if (dailyRef.current) {
+          stomp.publish({ destination: '/app/daily/start' })
+        } else {
+          stomp.publish({
+            destination: '/app/solo/start',
+            body: JSON.stringify({ difficulty: difficultyRef.current }),
+          })
+        }
         started = true
       },
       onStompError: (frame) => {
@@ -116,6 +108,8 @@ export function GameScreen({ player, onExit }: { player: SignedInPlayer; onExit:
       void stomp.deactivate()
     }
   }, [player.token])
+
+  useVisibleReconnect(client, () => client.current?.publish({ destination: '/app/solo/state' }))
 
   // Redraw the countdown while a turn is running.
   const running = view?.turn != null
@@ -162,7 +156,9 @@ export function GameScreen({ player, onExit }: { player: SignedInPlayer; onExit:
         <button type="button" className="link" onClick={onExit}>
           ← Thoát
         </button>
-        <span className="muted">{connection === 'connecting' ? 'Đang kết nối…' : `${chainLength} từ`}</span>
+        <span className="muted">
+          {connection === 'connecting' ? 'Đang kết nối…' : `${chainLength} từ`} · {daily ? 'Thử thách hôm nay' : DIFFICULTY_LABEL[difficulty]}
+        </span>
       </header>
 
       <div
@@ -176,6 +172,11 @@ export function GameScreen({ player, onExit }: { player: SignedInPlayer; onExit:
         <div className="timer-fill" style={{ transform: `scaleX(${share})` }} />
       </div>
 
+      {connection === 'connecting' && view && (
+        <p className="conn-banner" role="status">
+          Mất kết nối, đang kết nối lại…
+        </p>
+      )}
       {connection === 'unauthorized' && (
         <p className="down notice">Phiên đăng nhập đã hết hạn. Hãy thoát và đăng nhập lại.</p>
       )}
@@ -245,8 +246,30 @@ export function GameScreen({ player, onExit }: { player: SignedInPlayer; onExit:
               <strong>{mine}</strong> từ, chuỗi dài <strong>{chainLength}</strong> từ.
             </p>
             {lastWord && <p className="muted">Từ cuối: {lastWord}</p>}
-            <button type="button" onClick={() => send('/app/solo/start')}>
+            {daily && (
+              <p>
+                Điểm: <strong>{chainLength}</strong>
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => (daily ? send('/app/daily/start') : send('/app/solo/start', { difficulty }))}
+            >
               Chơi lại
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if ((await shareResult(daily ? 'daily' : 'solo', chainLength, {
+                    resultLine: view.outcome === 'WON' ? 'Bạn thắng!' : 'Bạn thua',
+                    lastWord,
+                  })) === 'copied') {
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 2000)
+                }
+              }}
+            >
+              {copied ? 'Đã sao chép' : 'Chia sẻ kết quả'}
             </button>
             <button type="button" className="link" onClick={onExit}>
               Về trang chính

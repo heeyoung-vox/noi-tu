@@ -16,6 +16,11 @@ class GameConfig {
         return new EasyBot(dictionary, new Random());
     }
 
+    @Bean
+    HardBot hardBot(Dictionary dictionary) {
+        return new HardBot(dictionary, new Random());
+    }
+
     /** Runs bot moves and turn timers. Each task is short (one synchronized game action), so two threads are plenty. */
     @Bean
     ThreadPoolTaskScheduler gameScheduler() {

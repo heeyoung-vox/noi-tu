@@ -12,7 +12,7 @@ import vn.io.vohuydang.noi_tu_backend.dictionary.Word;
  * at least one unused answer; only if every option is a trap does it play one. Its opening word always leaves you an
  * answer too (not a dead end, and not a word like "ba ba" whose only continuation is itself).
  */
-public final class EasyBot {
+public final class EasyBot implements Bot {
 
     private final Dictionary dictionary;
     private final RandomGenerator random;
@@ -21,12 +21,17 @@ public final class EasyBot {
     public EasyBot(Dictionary dictionary, RandomGenerator random) {
         this.dictionary = dictionary;
         this.random = random;
-        this.openings = dictionary.words().stream()
+        this.openings = openingWords(dictionary);
+    }
+
+    /** Words a game may open with: at least one other word continues them. Also where the daily start word comes from. */
+    public static List<Word> openingWords(Dictionary dictionary) {
+        return dictionary.words().stream()
                 .filter(word -> dictionary.wordsStartingWith(word.last()).stream().anyMatch(next -> !next.equals(word)))
                 .toList();
     }
 
-    /** The bot's word for this game's current position, or empty if it has none left (so it gives up). */
+    @Override
     public Optional<Word> choose(Game game) {
         List<Word> options = game.lastWord()
                 .map(last -> dictionary.wordsStartingWith(last.last()))

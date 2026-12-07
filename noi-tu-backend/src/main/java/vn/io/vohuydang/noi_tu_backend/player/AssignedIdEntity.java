@@ -12,7 +12,7 @@ import jakarta.persistence.Transient;
  * as already saved and merges it (a SELECT, then an INSERT). This flag tells it the entity is new, so it inserts directly.
  */
 @MappedSuperclass
-abstract class AssignedIdEntity<ID> implements Persistable<ID> {
+public abstract class AssignedIdEntity<ID> implements Persistable<ID> {
 
     @Transient
     private boolean isNew = true;

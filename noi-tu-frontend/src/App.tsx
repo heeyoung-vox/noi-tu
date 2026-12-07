@@ -1,44 +1,85 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './App.css'
-import { API_URL, type SignedInPlayer } from './api'
-import { GameScreen } from './GameScreen'
+import type { SignedInPlayer } from './api'
+import { BootScreen } from './BootScreen'
+import { GameScreen, type Difficulty } from './GameScreen'
+import { HistoryScreen } from './HistoryScreen'
+import { InstallButton } from './InstallButton'
+import { captureInvite, clearInvite, getInvite } from './invite'
+import { MatchScreen } from './MatchScreen'
 import { PlayerBox } from './PlayerBox'
+import { RoomScreen } from './RoomScreen'
 import { WordCheck } from './WordCheck'
 
 type Health =
   | { state: 'loading' }
   | { state: 'ok'; status: string }
-  | { state: 'error'; message: string }
-
-async function fetchHealth(signal: AbortSignal): Promise<string> {
-  const response = await fetch(`${API_URL}/actuator/health`, { signal })
-  const body: unknown = await response.json().catch(() => null)
-  if (body && typeof body === 'object' && 'status' in body && typeof body.status === 'string') {
-    return body.status
-  }
-  throw new Error(`HTTP ${response.status}`)
-}
 
 function App() {
   const [health, setHealth] = useState<Health>({ state: 'loading' })
-  const [playing, setPlaying] = useState<SignedInPlayer | null>(null)
+  const onHealth = useCallback((status: string) => setHealth({ state: 'ok', status }), [])
+  const [room, setRoom] = useState<{ player: SignedInPlayer; code: string | null; resume?: boolean } | null>(null)
+  const [matching, setMatching] = useState<SignedInPlayer | null>(null)
+  const [invite, setInvite] = useState(getInvite)
+  const [playing, setPlaying] = useState<{ player: SignedInPlayer; difficulty: Difficulty; mode?: 'daily' } | null>(null)
+  const [history, setHistory] = useState<SignedInPlayer | null>(null)
 
+  // Opening an invite link while the app is already open only changes the hash.
   useEffect(() => {
-    const controller = new AbortController()
-    fetchHealth(controller.signal)
-      .then((status) => setHealth({ state: 'ok', status }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        const message = error instanceof Error ? error.message : String(error)
-        setHealth({ state: 'error', message })
-      })
-    return () => controller.abort()
+    const onHashChange = () => {
+      captureInvite()
+      setInvite(getInvite())
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
+
+  if (health.state === 'loading') return <BootScreen onReady={onHealth} />
+
+  if (room) {
+    return (
+      <main className="page game-page">
+        <RoomScreen player={room.player} joinCode={room.code} resume={room.resume} onExit={() => setRoom(null)} />
+      </main>
+    )
+  }
+
+  if (matching) {
+    return (
+      <main className="page game-page">
+        <MatchScreen
+          player={matching}
+          onRoom={() => {
+            setRoom({ player: matching, code: null, resume: true })
+            setMatching(null)
+          }}
+          onBot={() => {
+            setPlaying({ player: matching, difficulty: 'EASY' })
+            setMatching(null)
+          }}
+          onExit={() => setMatching(null)}
+        />
+      </main>
+    )
+  }
+
+  if (history) {
+    return (
+      <main className="page game-page">
+        <HistoryScreen token={history.token} onExit={() => setHistory(null)} />
+      </main>
+    )
+  }
 
   if (playing) {
     return (
       <main className="page game-page">
-        <GameScreen player={playing} onExit={() => setPlaying(null)} />
+        <GameScreen
+          player={playing.player}
+          difficulty={playing.difficulty}
+          mode={playing.mode === 'daily' ? 'daily' : 'solo'}
+          onExit={() => setPlaying(null)}
+        />
       </main>
     )
   }
@@ -47,16 +88,21 @@ function App() {
     <main className="page">
       <h1>Nối Từ</h1>
       <p className="server">
-        Máy chủ:{' '}
-        {health.state === 'loading' && <span className="muted">đang kết nối…</span>}
-        {health.state === 'ok' && (
-          <span className={health.status === 'UP' ? 'up' : 'down'}>{health.status}</span>
-        )}
-        {health.state === 'error' && (
-          <span className="down">không kết nối được ({health.message})</span>
-        )}
+        Máy chủ: <span className={health.status === 'UP' ? 'up' : 'down'}>{health.status}</span>
       </p>
-      <PlayerBox onPlay={setPlaying} />
+      <InstallButton />
+      <PlayerBox
+        invite={invite}
+        onQuickMatch={setMatching}
+        onDaily={(player) => setPlaying({ player, difficulty: 'EASY', mode: 'daily' })}
+        onHistory={setHistory}
+        onPlay={(player, difficulty) => setPlaying({ player, difficulty })}
+        onRoom={(player, code) => {
+          clearInvite()
+          setInvite(null)
+          setRoom({ player, code })
+        }}
+      />
       <WordCheck />
     </main>
   )

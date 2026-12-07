@@ -175,4 +175,34 @@ class GameTest {
             assertThat(three.isOut("chi")).isTrue();
         }
     }
+
+    @Nested
+    class SeedingTheFirstWord {
+
+        @Test
+        void theSeedCountsAsPlayedByTheCurrentPlayerAndPassesTheTurn() {
+            Word seed = Word.of("hòa", "bình");
+            game.seedFirstWord(seed, at(2));
+
+            assertThat(game.chain()).containsExactly(seed);
+            assertThat(game.wasPlayed(seed)).isTrue();
+            assertThat(game.currentPlayer()).isEqualTo("binh");
+            assertThat(game.deadline()).isEqualTo(at(17));
+        }
+
+        @Test
+        void theNextWordMustContinueTheSeedAndTheSeedCannotBePlayedAgain() {
+            game.seedFirstWord(Word.of("hòa", "bình"), START);
+
+            assertThat(game.play("binh", "học sinh", at(1))).isEqualTo(new Rejected(Reason.WRONG_START));
+            assertThat(game.play("binh", "bình minh", at(1))).isInstanceOf(Accepted.class);
+        }
+
+        @Test
+        void onlyAnEmptyRunningGameCanBeSeeded() {
+            game.play("an", "hòa bình", START);
+            assertThatThrownBy(() -> game.seedFirstWord(Word.of("an", "toàn"), START))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+    }
 }
